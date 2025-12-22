@@ -4,42 +4,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>日本 2026 滑雪美食之旅</title>
-    
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="日本之旅">
-    
-    <link rel="apple-touch-icon" sizes="180x180" href="https://img.icons8.com/fluency/240/mount-fuji.png">
-    <link rel="icon" type="image/png" href="https://img.icons8.com/fluency/96/mount-fuji.png">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/240/mount-fuji.png">
+    <link rel="shortcut icon" type="image/png" href="https://img.icons8.com/fluency/96/mount-fuji.png">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
-    
     <style>
-        body { font-family: 'Noto Sans TC', sans-serif; background-color: #FAFAF9; -webkit-tap-highlight-color: transparent; }
+        /* 加入 padding-top/bottom env 設定，避開 iPhone 底部橫條與上方瀏海 */
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background-color: #FAFAF9; 
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); }
         .nav-active { color: #1C1917; border-top: 2px solid #1C1917; }
         .nav-inactive { color: #A8A29E; }
+        
+        /* 票券邊緣鋸齒效果 */
         .ticket-edge {
             background-image: radial-gradient(circle at 0 50%, transparent 8px, white 9px);
             background-position: 0 0;
             background-size: 100% 100%;
         }
-        /* 摺疊動畫 */
+        
+        /* 旋轉動畫 */
         .rotate-180 { transform: rotate(180deg); }
         .transition-transform { transition: transform 0.3s ease; }
-        
-        /* 針對 iPhone 瀏海的優化 */
-        padding-top: env(safe-area-inset-top);
-        padding-bottom: env(safe-area-inset-bottom);
     </style>
 </head>
 <body class="text-stone-800 h-screen flex flex-col overflow-hidden" x-data="travelApp()">
 
-    <header class="bg-white px-6 py-4 border-b border-stone-200 flex justify-between items-center z-10 pt-safe-top">
+    <header class="bg-white px-6 py-4 border-b border-stone-200 flex justify-between items-center z-10">
         <div>
             <h1 class="text-xl font-bold tracking-wide text-stone-900">日本之旅 2026</h1>
             <p class="text-xs text-stone-500">東京 · 藏王 · 仙台 · 北海道</p>
@@ -70,7 +73,7 @@
             </div>
 
             <div class="px-4 py-6 space-y-4">
-                <div class="bg-gradient-to-r from-blue-50 to-stone-50 p-4 rounded-2xl border border-blue-100 flex items-center justify-between mb-2 shadow-sm">
+                <div class="bg-gradient-to-r from-blue-50 to-stone-50 p-4 rounded-2xl border border-blue-100 flex items-center justify-between mb-2">
                     <div>
                         <p class="text-xs text-blue-500 font-bold mb-1">本日天氣預報</p>
                         <p class="text-sm text-stone-600" x-text="schedule[selectedDayIndex].weatherHint || '請記得攜帶保暖衣物'"></p>
@@ -118,10 +121,7 @@
 
         <div x-show="activeTab === 'tickets'" class="px-4 py-6 space-y-6 animate-fade-in">
             <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800">電子憑證夾</h2>
-            <p class="text-xs text-stone-500 mb-4 bg-yellow-50 p-2 rounded border border-yellow-100">
-                💡 提示：請將您的 QR Code 截圖存成圖片放在手機，Check-in 時使用。
-            </p>
-
+            
             <template x-for="(ticket, index) in tickets">
                 <div class="bg-white rounded-xl overflow-hidden shadow-lg border border-stone-200 relative mb-6">
                     <div class="bg-stone-800 p-4 text-white flex justify-between items-center">
@@ -171,7 +171,7 @@
         <div x-show="activeTab === 'bookings'" class="px-4 py-6 space-y-6 animate-fade-in">
             
             <div x-data="{ expanded: true }" class="transition-all duration-300">
-                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-blue-600 cursor-pointer mb-4 hover:bg-stone-50 p-2 rounded">
+                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-blue-600 cursor-pointer mb-4">
                     <h2 class="text-xl font-bold text-stone-800">航班資訊</h2>
                     <span class="text-stone-400 transition-transform duration-300 text-xl" :class="expanded ? 'rotate-180' : ''">▼</span>
                 </div>
@@ -204,7 +204,7 @@
             </div>
 
             <div x-data="{ expanded: true }" class="transition-all duration-300 pt-4 border-t border-stone-100">
-                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-purple-600 cursor-pointer mb-4 mt-4 hover:bg-stone-50 p-2 rounded">
+                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-purple-600 cursor-pointer mb-4 mt-4">
                     <h2 class="text-xl font-bold text-stone-800">住宿預約</h2>
                     <span class="text-stone-400 transition-transform duration-300 text-xl" :class="expanded ? 'rotate-180' : ''">▼</span>
                 </div>
@@ -251,7 +251,7 @@
 
     </main>
 
-    <nav class="bg-white border-t border-stone-200 h-20 flex justify-around items-center pb-safe-bottom z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+    <nav class="bg-white border-t border-stone-200 h-20 flex justify-around items-center pb-2 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
         <button @click="activeTab = 'itinerary'" class="flex flex-col items-center w-full pt-2" :class="activeTab === 'itinerary' ? 'nav-active' : 'nav-inactive'">
             <span class="text-2xl mb-1">📅</span>
             <span class="text-[10px] font-medium">行程</span>
@@ -426,7 +426,7 @@
                     }
                 ],
                 
-                // === 票券夾數據 (已更新) ===
+                // === 票券夾數據 ===
                 tickets: [
                     {
                         name: "東京地鐵 24小時券",
@@ -434,7 +434,7 @@
                         id: "KKDAY-20251222-895T",
                         date: "Exp: 2026-12-21",
                         status: "Valid",
-                        image: "ticket1.jpg" // 請使用者存檔圖片
+                        image: "ticket1.png"
                     },
                     {
                         name: "東京地鐵 48小時券",
@@ -442,7 +442,7 @@
                         id: "KKDAY-20251222-VNDD",
                         date: "Exp: 2026-12-21",
                         status: "Valid",
-                        image: "ticket2.jpg"
+                        image: "ticket2.png"
                     },
                     {
                         name: "高速巴士: 河口湖 -> 澀谷",
@@ -451,7 +451,7 @@
                         date: "2026/01/11 10:20發",
                         status: "Valid",
                         seats: "06A, 06B",
-                        image: "ticket3.jpg"
+                        image: "ticket3.png"
                     }
                 ],
 
