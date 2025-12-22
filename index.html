@@ -15,7 +15,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
-        /* 加入 padding-top/bottom env 設定，避開 iPhone 底部橫條與上方瀏海 */
+        /* iPhone 安全區域設定 */
         body { 
             font-family: 'Noto Sans TC', sans-serif; 
             background-color: #FAFAF9; 
@@ -27,15 +27,11 @@
         .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); }
         .nav-active { color: #1C1917; border-top: 2px solid #1C1917; }
         .nav-inactive { color: #A8A29E; }
-        
-        /* 票券邊緣鋸齒效果 */
         .ticket-edge {
             background-image: radial-gradient(circle at 0 50%, transparent 8px, white 9px);
             background-position: 0 0;
             background-size: 100% 100%;
         }
-        
-        /* 旋轉動畫 */
         .rotate-180 { transform: rotate(180deg); }
         .transition-transform { transition: transform 0.3s ease; }
     </style>
@@ -134,34 +130,26 @@
                         </div>
                     </div>
                     
-                    <div class="p-5 relative">
-                        <div class="flex flex-col items-center justify-center space-y-4 pt-2">
-                            <div class="w-64 h-64 bg-stone-100 border-2 border-stone-300 border-dashed rounded-lg flex items-center justify-center relative overflow-hidden group">
-                                <img x-show="ticket.image" :src="ticket.image" alt="QR Code" class="w-full h-full object-contain absolute inset-0 bg-white" @error="$el.style.display='none'">
-                                
-                                <div class="text-center p-4">
-                                    <p class="text-3xl mb-2">🏁</p>
-                                    <p class="text-xs text-stone-400">請放入圖片</p>
-                                    <p class="text-[10px] text-stone-400 break-all font-mono mt-2" x-text="ticket.id"></p>
-                                </div>
-                            </div>
+                    <div class="p-5">
+                        <div class="flex justify-center mb-4 bg-stone-50 rounded-lg p-2 border border-stone-100">
+                            <img :src="ticket.image" class="max-w-full h-auto object-contain rounded shadow-sm" style="max-height: 300px;" alt="QR Code">
+                        </div>
 
-                            <div class="w-full space-y-2">
-                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
-                                    <span class="text-stone-500">預約編號 (ID)</span>
-                                    <span class="font-mono font-bold select-all" x-text="ticket.id"></span>
-                                </div>
-                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
-                                    <span class="text-stone-500">有效期限 / 日期</span>
-                                    <span class="font-bold text-right text-red-600" x-text="ticket.date"></span>
-                                </div>
-                                <template x-if="ticket.seats">
-                                    <div class="flex justify-between text-sm border-b border-stone-100 pb-2 bg-yellow-50 p-2 rounded">
-                                        <span class="text-stone-500">座位資訊</span>
-                                        <span class="font-bold text-right text-stone-800" x-text="ticket.seats"></span>
-                                    </div>
-                                </template>
+                        <div class="w-full space-y-2">
+                            <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
+                                <span class="text-stone-500">預約編號 (ID)</span>
+                                <span class="font-mono font-bold select-all" x-text="ticket.id"></span>
                             </div>
+                            <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
+                                <span class="text-stone-500">有效期限 / 日期</span>
+                                <span class="font-bold text-right text-red-600" x-text="ticket.date"></span>
+                            </div>
+                            <template x-if="ticket.seats">
+                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2 bg-yellow-50 p-2 rounded">
+                                    <span class="text-stone-500">座位資訊</span>
+                                    <span class="font-bold text-right text-stone-800" x-text="ticket.seats"></span>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>
@@ -169,7 +157,6 @@
         </div>
 
         <div x-show="activeTab === 'bookings'" class="px-4 py-6 space-y-6 animate-fade-in">
-            
             <div x-data="{ expanded: true }" class="transition-all duration-300">
                 <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-blue-600 cursor-pointer mb-4">
                     <h2 class="text-xl font-bold text-stone-800">航班資訊</h2>
