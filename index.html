@@ -2,36 +2,52 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>日本 2026 滑雪美食之旅</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="日本之旅">
+    
+    <link rel="apple-touch-icon" sizes="180x180" href="https://img.icons8.com/fluency/240/mount-fuji.png">
+    <link rel="icon" type="image/png" href="https://img.icons8.com/fluency/96/mount-fuji.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
     <style>
-        body { font-family: 'Noto Sans TC', sans-serif; background-color: #FAFAF9; }
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #FAFAF9; -webkit-tap-highlight-color: transparent; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); }
         .nav-active { color: #1C1917; border-top: 2px solid #1C1917; }
         .nav-inactive { color: #A8A29E; }
-        /* 票券邊緣鋸齒效果 */
         .ticket-edge {
             background-image: radial-gradient(circle at 0 50%, transparent 8px, white 9px);
             background-position: 0 0;
             background-size: 100% 100%;
         }
+        /* 摺疊動畫 */
+        .rotate-180 { transform: rotate(180deg); }
+        .transition-transform { transition: transform 0.3s ease; }
+        
+        /* 針對 iPhone 瀏海的優化 */
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
     </style>
 </head>
 <body class="text-stone-800 h-screen flex flex-col overflow-hidden" x-data="travelApp()">
 
-    <header class="bg-white px-6 py-4 border-b border-stone-200 flex justify-between items-center z-10">
+    <header class="bg-white px-6 py-4 border-b border-stone-200 flex justify-between items-center z-10 pt-safe-top">
         <div>
             <h1 class="text-xl font-bold tracking-wide text-stone-900">日本之旅 2026</h1>
             <p class="text-xs text-stone-500">東京 · 藏王 · 仙台 · 北海道</p>
         </div>
         <div class="text-right">
-            <div class="text-xs font-medium bg-stone-100 px-2 py-1 rounded text-stone-600">
+            <div class="text-xs font-medium bg-stone-100 px-2 py-1 rounded text-stone-600 flex items-center gap-1">
                 <span x-text="currentDateDisplay"></span> 
+                <span x-show="weatherInfo" class="border-l border-stone-300 pl-1 ml-1" x-text="weatherInfo"></span>
             </div>
         </div>
     </header>
@@ -54,6 +70,14 @@
             </div>
 
             <div class="px-4 py-6 space-y-4">
+                <div class="bg-gradient-to-r from-blue-50 to-stone-50 p-4 rounded-2xl border border-blue-100 flex items-center justify-between mb-2 shadow-sm">
+                    <div>
+                        <p class="text-xs text-blue-500 font-bold mb-1">本日天氣預報</p>
+                        <p class="text-sm text-stone-600" x-text="schedule[selectedDayIndex].weatherHint || '請記得攜帶保暖衣物'"></p>
+                    </div>
+                    <div class="text-2xl">🌤️</div>
+                </div>
+
                 <template x-for="item in schedule[selectedDayIndex].items">
                     <div class="bg-white rounded-2xl p-5 card-shadow border-l-4 relative"
                          :class="{
@@ -94,47 +118,47 @@
 
         <div x-show="activeTab === 'tickets'" class="px-4 py-6 space-y-6 animate-fade-in">
             <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800">電子憑證夾</h2>
-            <p class="text-xs text-stone-500 mb-4">請出示此畫面或點擊截圖</p>
+            <p class="text-xs text-stone-500 mb-4 bg-yellow-50 p-2 rounded border border-yellow-100">
+                💡 提示：請將您的 QR Code 截圖存成圖片放在手機，Check-in 時使用。
+            </p>
 
-            <template x-for="ticket in tickets">
-                <div class="bg-white rounded-xl overflow-hidden shadow-lg border border-stone-200 relative">
+            <template x-for="(ticket, index) in tickets">
+                <div class="bg-white rounded-xl overflow-hidden shadow-lg border border-stone-200 relative mb-6">
                     <div class="bg-stone-800 p-4 text-white flex justify-between items-center">
                         <div>
                             <p class="text-xs opacity-80" x-text="ticket.provider"></p>
                             <h3 class="font-bold text-lg" x-text="ticket.name"></h3>
                         </div>
                         <div class="text-right">
-                             <p class="text-xs bg-white/20 px-2 py-1 rounded" x-text="ticket.date"></p>
+                             <p class="text-xs bg-white/20 px-2 py-1 rounded" x-text="ticket.status || 'Valid'"></p>
                         </div>
                     </div>
                     
                     <div class="p-5 relative">
-                        <div class="absolute top-0 left-0 w-full h-full pointer-events-none">
-                           <div class="h-full w-full" style="background-image: radial-gradient(circle at 0 0, transparent 10px, white 11px), radial-gradient(circle at 100% 0, transparent 10px, white 11px); background-position: top left, top right; background-size: 50% 100%; background-repeat: no-repeat;"></div>
-                        </div>
-
                         <div class="flex flex-col items-center justify-center space-y-4 pt-2">
-                            <div class="w-48 h-48 bg-stone-100 border-2 border-stone-300 border-dashed rounded-lg flex items-center justify-center relative overflow-hidden group">
+                            <div class="w-64 h-64 bg-stone-100 border-2 border-stone-300 border-dashed rounded-lg flex items-center justify-center relative overflow-hidden group">
+                                <img x-show="ticket.image" :src="ticket.image" alt="QR Code" class="w-full h-full object-contain absolute inset-0 bg-white" @error="$el.style.display='none'">
+                                
                                 <div class="text-center p-4">
-                                    <p class="text-2xl mb-2">🏁</p>
-                                    <p class="text-xs text-stone-400">QR Code</p>
-                                    <p class="text-[10px] text-stone-400 break-all" x-text="ticket.id"></p>
+                                    <p class="text-3xl mb-2">🏁</p>
+                                    <p class="text-xs text-stone-400">請放入圖片</p>
+                                    <p class="text-[10px] text-stone-400 break-all font-mono mt-2" x-text="ticket.id"></p>
                                 </div>
-                                </div>
+                            </div>
 
                             <div class="w-full space-y-2">
                                 <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
-                                    <span class="text-stone-500">預約編號</span>
-                                    <span class="font-mono font-bold" x-text="ticket.id"></span>
+                                    <span class="text-stone-500">預約編號 (ID)</span>
+                                    <span class="font-mono font-bold select-all" x-text="ticket.id"></span>
                                 </div>
                                 <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
-                                    <span class="text-stone-500">詳細資訊</span>
-                                    <span class="font-bold text-right" x-text="ticket.detail"></span>
+                                    <span class="text-stone-500">有效期限 / 日期</span>
+                                    <span class="font-bold text-right text-red-600" x-text="ticket.date"></span>
                                 </div>
                                 <template x-if="ticket.seats">
                                     <div class="flex justify-between text-sm border-b border-stone-100 pb-2 bg-yellow-50 p-2 rounded">
-                                        <span class="text-stone-500">座位</span>
-                                        <span class="font-bold text-right text-red-600" x-text="ticket.seats"></span>
+                                        <span class="text-stone-500">座位資訊</span>
+                                        <span class="font-bold text-right text-stone-800" x-text="ticket.seats"></span>
                                     </div>
                                 </template>
                             </div>
@@ -145,47 +169,64 @@
         </div>
 
         <div x-show="activeTab === 'bookings'" class="px-4 py-6 space-y-6 animate-fade-in">
-            <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800">航班資訊</h2>
-            <template x-for="flight in info.flights">
-                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100 relative overflow-hidden">
-                    <div class="absolute top-0 right-0 bg-blue-50 text-blue-600 text-[10px] px-2 py-1 rounded-bl-lg font-bold" x-text="flight.seat ? '座位: ' + flight.seat : ''"></div>
-                    <div class="flex justify-between items-center mb-3">
-                        <span class="text-sm text-stone-500" x-text="flight.date"></span>
-                        <span class="text-sm font-bold bg-stone-100 text-stone-600 px-2 py-1 rounded" x-text="flight.code"></span>
-                    </div>
-                    <div class="flex justify-between items-center text-center">
-                        <div>
-                            <div class="text-2xl font-bold" x-text="flight.dep_time"></div>
-                            <div class="text-xs text-stone-500" x-text="flight.dep"></div>
-                        </div>
-                        <div class="text-stone-300 flex flex-col items-center">
-                            <span class="text-xs mb-1">✈️</span>
-                            <span class="h-[1px] w-12 bg-stone-300"></span>
-                        </div>
-                        <div>
-                            <div class="text-2xl font-bold" x-text="flight.arr_time"></div>
-                            <div class="text-xs text-stone-500" x-text="flight.arr"></div>
-                        </div>
-                    </div>
+            
+            <div x-data="{ expanded: true }" class="transition-all duration-300">
+                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-blue-600 cursor-pointer mb-4 hover:bg-stone-50 p-2 rounded">
+                    <h2 class="text-xl font-bold text-stone-800">航班資訊</h2>
+                    <span class="text-stone-400 transition-transform duration-300 text-xl" :class="expanded ? 'rotate-180' : ''">▼</span>
                 </div>
-            </template>
+                
+                <div x-show="expanded" x-collapse class="space-y-4">
+                    <template x-for="flight in info.flights">
+                        <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100 relative overflow-hidden">
+                            <div class="absolute top-0 right-0 bg-blue-50 text-blue-600 text-[10px] px-2 py-1 rounded-bl-lg font-bold" x-text="flight.seat ? '座位: ' + flight.seat : ''"></div>
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-sm text-stone-500" x-text="flight.date"></span>
+                                <span class="text-sm font-bold bg-stone-100 text-stone-600 px-2 py-1 rounded" x-text="flight.code"></span>
+                            </div>
+                            <div class="flex justify-between items-center text-center">
+                                <div>
+                                    <div class="text-2xl font-bold" x-text="flight.dep_time"></div>
+                                    <div class="text-xs text-stone-500" x-text="flight.dep"></div>
+                                </div>
+                                <div class="text-stone-300 flex flex-col items-center">
+                                    <span class="text-xs mb-1">✈️</span>
+                                    <span class="h-[1px] w-12 bg-stone-300"></span>
+                                </div>
+                                <div>
+                                    <div class="text-2xl font-bold" x-text="flight.arr_time"></div>
+                                    <div class="text-xs text-stone-500" x-text="flight.arr"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
 
-            <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800 mt-8">住宿預約</h2>
-            <template x-for="hotel in info.hotels">
-                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
-                    <h3 class="font-bold text-lg mb-1" x-text="hotel.name"></h3>
-                    <p class="text-sm text-stone-500 mb-3" x-text="hotel.date"></p>
-                    <div class="bg-stone-50 p-3 rounded-lg border border-stone-200">
-                        <p class="text-xs text-stone-400 mb-1">預約代號 / PIN</p>
-                        <p class="text-lg font-mono font-bold text-stone-800 tracking-wider select-all" x-text="hotel.booking_id"></p>
-                    </div>
-                    <div class="mt-3 flex justify-between items-center">
-                        <a :href="'http://googleusercontent.com/maps.google.com/?q=' + encodeURIComponent(hotel.name)" target="_blank" class="text-xs text-blue-600 font-bold flex items-center">
-                            📍 查看地圖
-                        </a>
-                    </div>
+            <div x-data="{ expanded: true }" class="transition-all duration-300 pt-4 border-t border-stone-100">
+                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-purple-600 cursor-pointer mb-4 mt-4 hover:bg-stone-50 p-2 rounded">
+                    <h2 class="text-xl font-bold text-stone-800">住宿預約</h2>
+                    <span class="text-stone-400 transition-transform duration-300 text-xl" :class="expanded ? 'rotate-180' : ''">▼</span>
                 </div>
-            </template>
+
+                <div x-show="expanded" x-collapse class="space-y-4">
+                    <template x-for="hotel in info.hotels">
+                        <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                            <h3 class="font-bold text-lg mb-1" x-text="hotel.name"></h3>
+                            <p class="text-sm text-stone-500 mb-3" x-text="hotel.date"></p>
+                            <div class="bg-stone-50 p-3 rounded-lg border border-stone-200">
+                                <p class="text-xs text-stone-400 mb-1">預約代號 / PIN</p>
+                                <p class="text-lg font-mono font-bold text-stone-800 tracking-wider select-all" x-text="hotel.booking_id"></p>
+                            </div>
+                            <div class="mt-3 flex justify-between items-center">
+                                <a :href="'http://googleusercontent.com/maps.google.com/?q=' + encodeURIComponent(hotel.name)" target="_blank" class="text-xs text-blue-600 font-bold flex items-center">
+                                    📍 查看地圖
+                                </a>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
         </div>
         
         <div x-show="activeTab === 'info'" class="px-4 py-6 space-y-4 animate-fade-in">
@@ -210,7 +251,7 @@
 
     </main>
 
-    <nav class="bg-white border-t border-stone-200 h-20 flex justify-around items-center pb-2 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+    <nav class="bg-white border-t border-stone-200 h-20 flex justify-around items-center pb-safe-bottom z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
         <button @click="activeTab = 'itinerary'" class="flex flex-col items-center w-full pt-2" :class="activeTab === 'itinerary' ? 'nav-active' : 'nav-inactive'">
             <span class="text-2xl mb-1">📅</span>
             <span class="text-[10px] font-medium">行程</span>
@@ -235,11 +276,13 @@
                 activeTab: 'itinerary',
                 selectedDayIndex: 0,
                 currentDateDisplay: new Date().toLocaleDateString(),
+                weatherInfo: '東京 5°C', 
                 
-                // === 每日行程 (更新自 PDF) ===
+                // === 每日行程 ===
                 schedule: [
                     {
                         date: "2026/01/08",
+                        weatherHint: "東京偏冷，建議洋蔥式穿搭",
                         items: [
                             { time: "16:50", type: "transport", title: "NH854 飛往東京", desc: "TSA (T1) -> HND (T2)。<br><b>座位: 14B</b>", location: "Taipei Songshan Airport" },
                             { time: "20:40", type: "transport", title: "抵達羽田機場", desc: "出關後前往泉岳寺/押上。<br>購買京急線單程票。", location: "Haneda Airport Terminal 2" },
@@ -249,6 +292,7 @@
                     },
                     {
                         date: "2026/01/09",
+                        weatherHint: "適合市區逛街",
                         items: [
                             { time: "08:00", type: "food", title: "Fuglen Asakusa", desc: "極品咖啡，8點開門。", location: "Fuglen Asakusa" },
                             { time: "10:30", type: "food", title: "敘敘苑燒肉", desc: "午餐時段CP值高。", location: "Jojoen" },
@@ -260,6 +304,7 @@
                     },
                     {
                         date: "2026/01/10",
+                        weatherHint: "前往河口湖，注意山區氣溫",
                         items: [
                             { time: "07:07", type: "transport", title: "JR富士迴遊線", desc: "錦糸町 -> 河口湖。<br><b>1號車 8D / 9D</b>。", location: "Kinshicho Station" },
                             { time: "10:00", type: "transport", title: "河口湖租車", desc: "開始自駕行程 (至隔天10:00)。", location: "Kawaguchiko Station" },
@@ -268,6 +313,7 @@
                     },
                     {
                         date: "2026/01/11",
+                        weatherHint: "澀谷人潮眾多",
                         items: [
                             { time: "10:20", type: "transport", title: "高速巴士往澀谷", desc: "河口湖 -> 澀谷。<br><b>1號車 座位 06A, 06B</b>。<br>請查看票券夾。", location: "Kawaguchiko Station" },
                             { time: "13:00", type: "food", title: "Japanese Steak Bowl", desc: "澀谷必吃牛排丼。", location: "Japanese Steak Bowl & Beef Curry" },
@@ -277,6 +323,7 @@
                     },
                     {
                         date: "2026/01/12",
+                        weatherHint: "秋葉原電器街",
                         items: [
                             { time: "Day", type: "sight", title: "秋葉原", desc: "友都八喜搶手機副本。", location: "Yodobashi Akiba" },
                             { time: "Lunch", type: "food", title: "饗 くろ喜", desc: "米其林拉麵 (可能需整理券)。", location: "Motenashi Kuroki" },
@@ -285,6 +332,7 @@
                     },
                     {
                         date: "2026/01/13",
+                        weatherHint: "移動日：前往東北藏王雪場",
                         items: [
                             { time: "10:00", type: "transport", title: "NH019 羽田->伊丹", desc: "<b>座位: 30B</b>。轉機大阪。", location: "Haneda Airport" },
                             { time: "12:30", type: "transport", title: "NH735 伊丹->仙台", desc: "<b>座位: 6D</b>。13:50 抵達仙台。", location: "Itami Airport" },
@@ -294,7 +342,23 @@
                         ]
                     },
                     {
+                        date: "2026/01/14",
+                        weatherHint: "全日滑雪，注意保暖",
+                        items: [
+                            { time: "All Day", type: "sight", title: "藏王滑雪", desc: "尋找樹冰（Snow Monsters）！", location: "Zao Onsen Ski Resort" },
+                            { time: "Dinner", type: "food", title: "藏王溫泉 ろばた", desc: "成吉思汗烤肉或當地料理。", location: "Robata Zao" }
+                        ]
+                    },
+                    {
+                        date: "2026/01/15",
+                        weatherHint: "全日滑雪",
+                        items: [
+                            { time: "All Day", type: "sight", title: "藏王滑雪 Day 2", desc: "享受粉雪。", location: "Zao Onsen Ski Resort" }
+                        ]
+                    },
+                    {
                         date: "2026/01/16",
+                        weatherHint: "移動回仙台市區",
                         items: [
                             { time: "PM", type: "transport", title: "返回仙台市區", desc: "巴士回仙台站。", location: "Sendai Station" },
                             { time: "Dinner", type: "food", title: "仙台牛舌", desc: "善治郎/利久/司。", location: "Gyutan Tsukasa" },
@@ -303,6 +367,7 @@
                     },
                     {
                         date: "2026/01/17",
+                        weatherHint: "移動日：飛往北海道",
                         items: [
                             { time: "Morning", type: "food", title: "仙台朝市", desc: "一隆本店牛舌。", location: "Sendai Asaichi" },
                             { time: "17:20", type: "transport", title: "NH1229 仙台->札幌", desc: "<b>座位: 15K</b>。18:35 抵達新千歲。", location: "Sendai Airport" },
@@ -311,6 +376,7 @@
                     },
                     {
                         date: "2026/01/18",
+                        weatherHint: "札幌市區與夜景",
                         items: [
                             { time: "11:00", type: "food", title: "Suage+ 湯咖哩", desc: "排隊名店。", location: "Suage+ Soup Curry" },
                             { time: "PM", type: "sight", title: "藻岩山 / 伏見稻荷", desc: "看夜景或滑雪。", location: "Mt. Moiwa" },
@@ -320,20 +386,39 @@
                     },
                     {
                         date: "2026/01/19",
+                        weatherHint: "手稻滑雪場",
                         items: [
                             { time: "08:35", type: "transport", title: "手稻滑雪場", desc: "巴士前往奧林匹亞區。", location: "Sapporo Teine" },
                             { time: "19:30", type: "food", title: "成吉思汗 淺鞍", desc: "<b>已預約</b>。日式燒肉。", location: "Niku no Asakura" }
                         ]
                     },
                     {
+                        date: "2026/01/20",
+                        weatherHint: "小樽方向與夜滑",
+                        items: [
+                            { time: "Morning", type: "sight", title: "札幌站", desc: "大丸百貨購物。", location: "Daimaru Sapporo" },
+                            { time: "PM", type: "transport", title: "Onze 滑雪場", desc: "JR -> 錢函站 -> 接駁車。看海滑雪！", location: "Snow Cruise Onze" }
+                        ]
+                    },
+                    {
                         date: "2026/01/21",
+                        weatherHint: "手稻滑雪與燒肉",
                         items: [
                             { time: "Day", type: "sight", title: "手稻滑雪", desc: "高原區 (Highland)。", location: "Sapporo Teine" },
                             { time: "19:30", type: "food", title: "成吉思汗 YUHI", desc: "南5条店。需 Hot Pepper 訂位。", location: "Yuuhi Ultimate Salt-Aged Jingisukan" }
                         ]
                     },
                     {
+                        date: "2026/01/22",
+                        weatherHint: "前往千歲",
+                        items: [
+                            { time: "Day", type: "sight", title: "小樽運河 (Optional)", desc: "看體力決定。", location: "Otaru Canal" },
+                            { time: "Night", type: "hotel", title: "JR Inn 千歲", desc: "訂單: ZPB021532。近機場。", location: "JR Inn Chitose" }
+                        ]
+                    },
+                    {
                         date: "2026/01/23",
+                        weatherHint: "回程",
                         items: [
                             { time: "09:30", type: "transport", title: "NH054 千歲->羽田", desc: "<b>座位: 41K</b>。", location: "New Chitose Airport" },
                             { time: "12:40", type: "transport", title: "NH853 羽田->松山", desc: "<b>座位: 29F</b>。回家囉！", location: "Haneda Airport" }
@@ -341,31 +426,32 @@
                     }
                 ],
                 
-                // === 票券夾數據 (New!) ===
+                // === 票券夾數據 (已更新) ===
                 tickets: [
                     {
                         name: "東京地鐵 24小時券",
                         provider: "KKDAY / Tokyo Metro",
                         id: "KKDAY-20251222-895T",
                         date: "Exp: 2026-12-21",
-                        detail: "大人 x 2",
-                        image: "" // 使用者可填入 QR Code 圖片連結
+                        status: "Valid",
+                        image: "ticket1.jpg" // 請使用者存檔圖片
                     },
                     {
                         name: "東京地鐵 48小時券",
                         provider: "KKDAY / Tokyo Metro",
                         id: "KKDAY-20251222-VNDD",
                         date: "Exp: 2026-12-21",
-                        detail: "大人 x 2",
-                        image: ""
+                        status: "Valid",
+                        image: "ticket2.jpg"
                     },
                     {
                         name: "高速巴士: 河口湖 -> 澀谷",
                         provider: "HighwayBus.com",
                         id: "2030便 / 1號車",
                         date: "2026/01/11 10:20發",
-                        detail: "河口湖站 -> 澀谷站",
-                        seats: "06A, 06B"
+                        status: "Valid",
+                        seats: "06A, 06B",
+                        image: "ticket3.jpg"
                     }
                 ],
 
