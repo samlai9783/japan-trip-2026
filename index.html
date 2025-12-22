@@ -6,14 +6,16 @@
     <title>日本 2026 滑雪美食之旅</title>
 
     <link rel="icon" type="image/png" href="https://img.icons8.com/?size=100&id=8Vv1TxvdLe8I&format=png&color=000000">
-
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="日本之旅行程">
-    <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/240/mount-fuji.png">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/?size=100&id=8Vv1TxvdLe8I&format=png&color=000000">
 
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
         body { 
@@ -27,13 +29,14 @@
         .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); }
         .nav-active { color: #1C1917; border-top: 2px solid #1C1917; }
         .nav-inactive { color: #A8A29E; }
+        
         .ticket-edge {
             background-image: radial-gradient(circle at 0 50%, transparent 8px, white 9px);
             background-position: 0 0;
             background-size: 100% 100%;
         }
+        
         .rotate-180 { transform: rotate(180deg); }
-        .transition-transform { transition: transform 0.3s ease; }
     </style>
 </head>
 <body class="text-stone-800 h-screen flex flex-col overflow-hidden" x-data="travelApp()">
@@ -51,34 +54,54 @@
         </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto hide-scrollbar pb-24 bg-stone-50 relative">
+    <main class="flex-1 overflow-y-auto hide-scrollbar pb-24 bg-stone-50 relative" id="main-content">
         
-        <div x-show="activeTab === 'itinerary'" class="animate-fade-in">
-            <div class="sticky top-0 bg-stone-50/95 backdrop-blur-sm z-10 py-2 border-b border-stone-200">
+        <div x-show="activeTab === 'itinerary'" class="animate-fade-in flex flex-col min-h-full">
+            
+            <div class="sticky top-0 bg-stone-50/95 backdrop-blur-sm z-10 py-2 border-b border-stone-200 shadow-sm">
                 <div class="flex overflow-x-auto hide-scrollbar px-4 space-x-3 pb-2">
                     <template x-for="(day, index) in schedule" :key="index">
                         <button 
+                            x-show="showPast || !checkIsPast(day.date)"
                             @click="selectDay(index)"
-                            :class="{'bg-stone-800 text-white shadow-md': selectedDayIndex === index, 'bg-white text-stone-600 border border-stone-200': selectedDayIndex !== index}"
-                            class="flex-shrink-0 flex flex-col items-center justify-center w-14 h-16 rounded-xl transition-all duration-200 snap-center">
-                            <span class="text-xs opacity-80" x-text="day.date.split('/')[1] + '月'"></span>
-                            <span class="text-lg font-bold" x-text="day.date.split('/')[2]"></span>
+                            :class="{'bg-stone-800 text-white shadow-md scale-105': selectedDayIndex === index, 'bg-white text-stone-600 border border-stone-200 opacity-60': selectedDayIndex !== index}"
+                            class="flex-shrink-0 flex flex-col items-center justify-center w-14 h-16 rounded-xl transition-all duration-200 snap-center relative">
+                            <span x-show="checkIsPast(day.date)" class="absolute top-1 right-1 w-2 h-2 bg-stone-300 rounded-full"></span>
+                            <span class="text-xs opacity-80" x-text="formatMonth(day.date)"></span>
+                            <span class="text-lg font-bold" x-text="formatDay(day.date)"></span>
                         </button>
                     </template>
                 </div>
             </div>
 
-            <div class="px-4 py-6 space-y-4">
-                <div class="bg-gradient-to-r from-blue-50 to-stone-50 p-4 rounded-2xl border border-blue-100 flex items-center justify-between mb-2">
-                    <div>
-                        <p class="text-xs text-blue-500 font-bold mb-1">本日天氣預報</p>
-                        <p class="text-sm text-stone-600" x-text="schedule[selectedDayIndex].weatherHint || '請記得攜帶保暖衣物'"></p>
+            <div class="px-4 py-4 space-y-4 flex-1">
+                
+                <div class="flex gap-3 mb-2">
+                    <div class="flex-1 bg-gradient-to-r from-blue-50 to-stone-50 p-3 rounded-2xl border border-blue-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] text-blue-500 font-bold mb-0.5">本日天氣預報</p>
+                            <p class="text-sm text-stone-600 font-medium" x-text="schedule[selectedDayIndex].weatherHint || '請記得攜帶保暖衣物'"></p>
+                        </div>
+                        <div class="text-2xl ml-2">🌤️</div>
                     </div>
-                    <div class="text-2xl">🌤️</div>
+
+                    <button @click="togglePastTrips()" 
+                            class="w-20 bg-white border border-stone-200 rounded-2xl flex flex-col items-center justify-center text-xs text-stone-500 active:bg-stone-100 active:scale-95 transition-all shadow-sm">
+                        <div class="mb-1 p-1 bg-stone-100 rounded-full transition-transform duration-300" :class="showPast ? 'rotate-180 bg-stone-200' : ''">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <span class="scale-[0.85] whitespace-nowrap" x-text="showPast ? '隱藏紀錄' : '歷史行程'"></span>
+                    </button>
+                </div>
+
+                <div x-show="checkIsPast(schedule[selectedDayIndex].date)" class="bg-stone-100 text-stone-400 text-[10px] p-1 rounded text-center -mt-2 mb-2">
+                    — 此為過去的行程 —
                 </div>
 
                 <template x-for="item in schedule[selectedDayIndex].items">
-                    <div class="bg-white rounded-2xl p-5 card-shadow border-l-4 relative"
+                    <div class="bg-white rounded-2xl p-5 card-shadow border-l-4 relative transition-all active:scale-[0.99]"
                          :class="{
                             'border-l-emerald-500': item.type === 'sight',
                             'border-l-orange-400': item.type === 'food',
@@ -104,52 +127,57 @@
                             </template>
                         </div>
 
-                        <a :href="'http://googleusercontent.com/maps.google.com/?q=' + encodeURIComponent(item.location || item.title)" 
+                        <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.location || item.title)" 
                            target="_blank"
                            class="w-full mt-2 flex items-center justify-center space-x-2 py-2.5 rounded-xl bg-stone-800 text-white active:scale-95 transition-transform">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
                             <span class="text-sm font-medium">導航前往</span>
                         </a>
                     </div>
                 </template>
-                <div class="h-8"></div>
             </div>
+            <div class="h-8"></div>
         </div>
 
         <div x-show="activeTab === 'tickets'" class="px-4 py-6 space-y-6 animate-fade-in">
             <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800 mb-4">電子憑證夾</h2>
-            
             <template x-for="(ticket, index) in tickets">
-                <div class="bg-white rounded-xl overflow-hidden shadow-lg border border-stone-200 relative mb-6">
-                    <div class="bg-stone-800 p-4 text-white flex justify-between items-center">
-                        <div>
+                <div x-data="{ expanded: false }" class="bg-white rounded-xl overflow-hidden shadow-lg border border-stone-200 relative mb-6 transition-all duration-300">
+                    <div @click="expanded = !expanded" class="bg-stone-800 p-4 text-white flex justify-between items-center cursor-pointer active:bg-stone-900">
+                        <div class="flex-1">
                             <p class="text-xs opacity-80" x-text="ticket.provider"></p>
-                            <h3 class="font-bold text-lg" x-text="ticket.name"></h3>
+                            <h3 class="font-bold text-lg leading-tight" x-text="ticket.name"></h3>
                         </div>
-                        <div class="text-right">
-                             <p class="text-xs bg-white/20 px-2 py-1 rounded" x-text="ticket.status || 'Valid'"></p>
+                        <div class="text-right pl-4">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-stone-300 transition-transform duration-300" :class="expanded ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                             </svg>
                         </div>
                     </div>
-                    
-                    <div class="p-5">
-                        <div class="flex justify-center mb-4 bg-stone-50 rounded-lg p-2 border border-stone-100">
-                            <img :src="ticket.image" class="max-w-full h-auto object-contain rounded shadow-sm" style="max-height: 300px;" alt="Ticket QR Code">
-                        </div>
-
-                        <div class="w-full space-y-2">
-                            <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
-                                <span class="text-stone-500">預約編號 (ID)</span>
-                                <span class="font-mono font-bold select-all" x-text="ticket.id"></span>
+                    <div x-show="expanded" x-collapse class="bg-white">
+                        <div class="p-5">
+                            <div class="flex justify-center mb-4 bg-stone-50 rounded-lg p-2 border border-stone-100">
+                                <img :src="ticket.image" class="max-w-full h-auto object-contain rounded shadow-sm" style="max-height: 300px;" alt="Ticket QR Code">
                             </div>
-                            <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
-                                <span class="text-stone-500">有效期限 / 日期</span>
-                                <span class="font-bold text-right text-red-600" x-text="ticket.date"></span>
-                            </div>
-                            <template x-if="ticket.seats">
-                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2 bg-yellow-50 p-2 rounded">
-                                    <span class="text-stone-500">座位資訊</span>
-                                    <span class="font-bold text-right text-stone-800" x-text="ticket.seats"></span>
+                            <div class="w-full space-y-2">
+                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
+                                    <span class="text-stone-500">預約編號</span>
+                                    <span class="font-mono font-bold select-all" x-text="ticket.id"></span>
                                 </div>
-                            </template>
+                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
+                                    <span class="text-stone-500">有效期限 / 日期</span>
+                                    <span class="font-bold text-right text-red-600" x-text="ticket.date"></span>
+                                </div>
+                                <template x-if="ticket.seats">
+                                    <div class="flex justify-between text-sm border-b border-stone-100 pb-2 bg-yellow-50 p-2 rounded">
+                                        <span class="text-stone-500">座位資訊</span>
+                                        <span class="font-bold text-right text-stone-800" x-text="ticket.seats"></span>
+                                    </div>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -158,9 +186,11 @@
 
         <div x-show="activeTab === 'bookings'" class="px-4 py-6 space-y-6 animate-fade-in">
             <div x-data="{ expanded: true }" class="transition-all duration-300">
-                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-blue-600 cursor-pointer mb-4">
+                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-blue-600 cursor-pointer mb-4 bg-stone-50 p-3 rounded-r-lg">
                     <h2 class="text-xl font-bold text-stone-800">航班資訊</h2>
-                    <span class="text-stone-400 transition-transform duration-300 text-xl" :class="expanded ? 'rotate-180' : ''">▼</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-stone-400 transition-transform duration-300" :class="expanded ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
                 </div>
                 
                 <div x-show="expanded" x-collapse class="space-y-4">
@@ -172,17 +202,17 @@
                                 <span class="text-sm font-bold bg-stone-100 text-stone-600 px-2 py-1 rounded" x-text="flight.code"></span>
                             </div>
                             <div class="flex justify-between items-center text-center">
-                                <div>
+                                <div class="w-1/3">
                                     <div class="text-2xl font-bold" x-text="flight.dep_time"></div>
-                                    <div class="text-xs text-stone-500" x-text="flight.dep"></div>
+                                    <div class="text-xs text-stone-500 font-medium" x-text="flight.dep"></div>
                                 </div>
-                                <div class="text-stone-300 flex flex-col items-center">
+                                <div class="text-stone-300 flex flex-col items-center w-1/3">
                                     <span class="text-xs mb-1">✈️</span>
                                     <span class="h-[1px] w-12 bg-stone-300"></span>
                                 </div>
-                                <div>
+                                <div class="w-1/3">
                                     <div class="text-2xl font-bold" x-text="flight.arr_time"></div>
-                                    <div class="text-xs text-stone-500" x-text="flight.arr"></div>
+                                    <div class="text-xs text-stone-500 font-medium" x-text="flight.arr"></div>
                                 </div>
                             </div>
                         </div>
@@ -191,9 +221,11 @@
             </div>
 
             <div x-data="{ expanded: true }" class="transition-all duration-300 pt-4 border-t border-stone-100">
-                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-purple-600 cursor-pointer mb-4 mt-4">
+                <div @click="expanded = !expanded" class="flex justify-between items-center pl-2 border-l-4 border-purple-600 cursor-pointer mb-4 mt-4 bg-stone-50 p-3 rounded-r-lg">
                     <h2 class="text-xl font-bold text-stone-800">住宿預約</h2>
-                    <span class="text-stone-400 transition-transform duration-300 text-xl" :class="expanded ? 'rotate-180' : ''">▼</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-stone-400 transition-transform duration-300" :class="expanded ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
                 </div>
 
                 <div x-show="expanded" x-collapse class="space-y-4">
@@ -206,7 +238,7 @@
                                 <p class="text-lg font-mono font-bold text-stone-800 tracking-wider select-all" x-text="hotel.booking_id"></p>
                             </div>
                             <div class="mt-3 flex justify-between items-center">
-                                <a :href="'http://googleusercontent.com/maps.google.com/?q=' + encodeURIComponent(hotel.name)" target="_blank" class="text-xs text-blue-600 font-bold flex items-center">
+                                <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(hotel.name)" target="_blank" class="text-xs text-blue-600 font-bold flex items-center">
                                     📍 查看地圖
                                 </a>
                             </div>
@@ -264,9 +296,23 @@
                 selectedDayIndex: 0,
                 currentDateDisplay: new Date().toLocaleDateString(),
                 weatherInfo: '東京 5°C', 
+                showPast: false, 
                 
                 // === 每日行程 ===
                 schedule: [
+                    // --- 測試用資料 (昨天) ---
+                    {
+                        date: (() => {
+                            const d = new Date();
+                            d.setDate(d.getDate() - 1);
+                            return `${d.getFullYear()}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')}`;
+                        })(),
+                        weatherHint: "這是測試用的過去行程",
+                        items: [
+                            { time: "Test", type: "sight", title: "測試用的過去行程", desc: "這個行程的日期是昨天，預設應該要在上面選單隱藏，除非你按了右邊的按鈕。", location: "Tokyo Station", tags: ["測試用"] }
+                        ]
+                    },
+                    // --- 正式行程 ---
                     {
                         date: "2026/01/08",
                         weatherHint: "東京偏冷，建議洋蔥式穿搭",
@@ -413,7 +459,7 @@
                     }
                 ],
                 
-                // === 票券夾數據 (已修正路徑與副檔名) ===
+                // === 票券夾數據 ===
                 tickets: [
                     {
                         name: "東京地鐵 24小時券",
@@ -421,7 +467,7 @@
                         id: "KKDAY-20251222-895T",
                         date: "Exp: 2026-12-21",
                         status: "Valid",
-                        image: "./ticket1.png" // 已改為 .png 並加上 ./
+                        image: "./ticket1.png" 
                     },
                     {
                         name: "東京地鐵 48小時券",
@@ -429,7 +475,7 @@
                         id: "KKDAY-20251222-VNDD",
                         date: "Exp: 2026-12-21",
                         status: "Valid",
-                        image: "./ticket2.png" // 已改為 .png
+                        image: "./ticket2.png" 
                     },
                     {
                         name: "高速巴士: 河口湖 -> 澀谷",
@@ -438,19 +484,19 @@
                         date: "2026/01/11 10:20發",
                         status: "Valid",
                         seats: "06A, 06B",
-                        image: "./ticket3.png" // 已改為 .png
+                        image: "./ticket3.png" 
                     }
                 ],
 
-                // === 航班與飯店詳細資訊 ===
+                // === 航班與飯店詳細資訊 (已更新航廈) ===
                 info: {
                     flights: [
-                        { date: "1/8", code: "NH854", dep: "TSA", dep_time: "16:50", arr: "HND", arr_time: "20:40", seat: "14B" },
-                        { date: "1/13", code: "NH019", dep: "HND", dep_time: "10:00", arr: "ITM", arr_time: "11:10", seat: "30B" },
-                        { date: "1/13", code: "NH735", dep: "ITM", dep_time: "12:30", arr: "SDJ", arr_time: "13:50", seat: "6D" },
-                        { date: "1/17", code: "NH1229", dep: "SDJ", dep_time: "17:20", arr: "CTS", arr_time: "18:35", seat: "15K" },
-                        { date: "1/23", code: "NH054", dep: "CTS", dep_time: "09:30", arr: "HND", arr_time: "11:10", seat: "41K" },
-                        { date: "1/23", code: "NH853", dep: "HND", dep_time: "12:40", arr: "TSA", arr_time: "15:50", seat: "29F" }
+                        { date: "1/8", code: "NH854", dep: "TSA T1", dep_time: "16:50", arr: "HND T2", arr_time: "20:40", seat: "14B" },
+                        { date: "1/13", code: "NH019", dep: "HND T2", dep_time: "10:00", arr: "ITM T1", arr_time: "11:10", seat: "30B" },
+                        { date: "1/13", code: "NH735", dep: "ITM T1", dep_time: "12:30", arr: "SDJ T1", arr_time: "13:50", seat: "6D" },
+                        { date: "1/17", code: "NH1229", dep: "SDJ T1", dep_time: "17:20", arr: "CTS 航廈D", arr_time: "18:35", seat: "15K" },
+                        { date: "1/23", code: "NH054", dep: "CTS 航廈D", dep_time: "09:30", arr: "HND T2", arr_time: "11:10", seat: "41K" },
+                        { date: "1/23", code: "NH853", dep: "HND T2", dep_time: "12:40", arr: "TSA T1", arr_time: "15:50", seat: "29F" }
                     ],
                     hotels: [
                         { name: "Richmond Hotel 東京押上", date: "1/8 - 1/10", booking_id: "T43DFFFBCA7B6" },
@@ -463,11 +509,49 @@
                     ]
                 },
 
+                // 初始化：自動跳轉到今天或未來的行程
+                init() {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    
+                    const futureIndex = this.schedule.findIndex(day => new Date(day.date) >= today);
+                    
+                    if (futureIndex !== -1) {
+                        this.selectedDayIndex = futureIndex;
+                    } else {
+                        this.selectedDayIndex = this.schedule.length - 1;
+                        this.showPast = true; 
+                    }
+                },
+
                 selectDay(index) {
                     this.selectedDayIndex = index;
                     this.activeTab = 'itinerary';
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 },
+                
+                checkIsPast(dateStr) {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const itemDate = new Date(dateStr);
+                    return itemDate < today;
+                },
+                
+                togglePastTrips() {
+                    this.showPast = !this.showPast;
+                    if (!this.showPast && this.checkIsPast(this.schedule[this.selectedDayIndex].date)) {
+                        this.init(); 
+                    }
+                },
+
+                formatMonth(dateStr) {
+                    return dateStr.split('/')[1] + '月';
+                },
+                
+                formatDay(dateStr) {
+                    return dateStr.split('/')[2];
+                },
+
                 getTypeName(type) {
                     const map = { 'sight': '景點', 'food': '美食', 'transport': '交通', 'hotel': '住宿' };
                     return map[type] || type;
