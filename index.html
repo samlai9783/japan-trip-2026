@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>日本 2026 滑雪美食之旅</title>
 
+    <link rel="icon" type="image/png" href="https://img.icons8.com/fluency/96/mount-fuji.png">
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="日本之旅">
     <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/240/mount-fuji.png">
-    <link rel="shortcut icon" type="image/png" href="https://img.icons8.com/fluency/96/mount-fuji.png">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
-        /* iPhone 安全區域設定 */
         body { 
             font-family: 'Noto Sans TC', sans-serif; 
             background-color: #FAFAF9; 
@@ -116,7 +116,7 @@
         </div>
 
         <div x-show="activeTab === 'tickets'" class="px-4 py-6 space-y-6 animate-fade-in">
-            <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800">電子憑證夾</h2>
+            <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800 mb-4">電子憑證夾</h2>
             
             <template x-for="(ticket, index) in tickets">
                 <div class="bg-white rounded-xl overflow-hidden shadow-lg border border-stone-200 relative mb-6">
@@ -132,7 +132,7 @@
                     
                     <div class="p-5">
                         <div class="flex justify-center mb-4 bg-stone-50 rounded-lg p-2 border border-stone-100">
-                            <img :src="ticket.image" class="max-w-full h-auto object-contain rounded shadow-sm" style="max-height: 300px;" alt="QR Code">
+                            <img :src="ticket.image" class="max-w-full h-auto object-contain rounded shadow-sm" style="max-height: 300px;" alt="Ticket QR Code">
                         </div>
 
                         <div class="w-full space-y-2">
@@ -413,7 +413,7 @@
                     }
                 ],
                 
-                // === 票券夾數據 ===
+                // === 票券夾數據 (已修正路徑與副檔名) ===
                 tickets: [
                     {
                         name: "東京地鐵 24小時券",
@@ -421,7 +421,7 @@
                         id: "KKDAY-20251222-895T",
                         date: "Exp: 2026-12-21",
                         status: "Valid",
-                        image: "ticket1.png"
+                        image: "./ticket1.png" // 已改為 .png 並加上 ./
                     },
                     {
                         name: "東京地鐵 48小時券",
@@ -429,7 +429,7 @@
                         id: "KKDAY-20251222-VNDD",
                         date: "Exp: 2026-12-21",
                         status: "Valid",
-                        image: "ticket2.png"
+                        image: "./ticket2.png" // 已改為 .png
                     },
                     {
                         name: "高速巴士: 河口湖 -> 澀谷",
@@ -438,7 +438,7 @@
                         date: "2026/01/11 10:20發",
                         status: "Valid",
                         seats: "06A, 06B",
-                        image: "ticket3.png"
+                        image: "./ticket3.png" // 已改為 .png
                     }
                 ],
 
