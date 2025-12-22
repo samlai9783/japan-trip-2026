@@ -8,12 +8,18 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Noto Sans TC', sans-serif; background-color: #FAFAF9; /* Stone-50 */ }
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #FAFAF9; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); }
         .nav-active { color: #1C1917; border-top: 2px solid #1C1917; }
         .nav-inactive { color: #A8A29E; }
+        /* 票券邊緣鋸齒效果 */
+        .ticket-edge {
+            background-image: radial-gradient(circle at 0 50%, transparent 8px, white 9px);
+            background-position: 0 0;
+            background-size: 100% 100%;
+        }
     </style>
 </head>
 <body class="text-stone-800 h-screen flex flex-col overflow-hidden" x-data="travelApp()">
@@ -26,7 +32,6 @@
         <div class="text-right">
             <div class="text-xs font-medium bg-stone-100 px-2 py-1 rounded text-stone-600">
                 <span x-text="currentDateDisplay"></span> 
-                <span x-show="weatherInfo" x-text="' | ' + weatherInfo"></span>
             </div>
         </div>
     </header>
@@ -49,14 +54,6 @@
             </div>
 
             <div class="px-4 py-6 space-y-4">
-                <div class="bg-gradient-to-r from-blue-50 to-stone-50 p-4 rounded-2xl border border-blue-100 flex items-center justify-between mb-2">
-                    <div>
-                        <p class="text-xs text-blue-500 font-bold mb-1">今日天氣預報</p>
-                        <p class="text-sm text-stone-600" x-text="schedule[selectedDayIndex].weatherHint || '請記得攜帶保暖衣物'"></p>
-                    </div>
-                    <div class="text-2xl">🌤️</div>
-                </div>
-
                 <template x-for="item in schedule[selectedDayIndex].items">
                     <div class="bg-white rounded-2xl p-5 card-shadow border-l-4 relative"
                          :class="{
@@ -84,35 +81,87 @@
                             </template>
                         </div>
 
-                        <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.location || item.title)" 
+                        <a :href="'http://googleusercontent.com/maps.google.com/?q=' + encodeURIComponent(item.location || item.title)" 
                            target="_blank"
                            class="w-full mt-2 flex items-center justify-center space-x-2 py-2.5 rounded-xl bg-stone-800 text-white active:scale-95 transition-transform">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
                             <span class="text-sm font-medium">導航前往</span>
                         </a>
                     </div>
                 </template>
-                
-                <div class="h-8"></div> </div>
+                <div class="h-8"></div>
+            </div>
+        </div>
+
+        <div x-show="activeTab === 'tickets'" class="px-4 py-6 space-y-6 animate-fade-in">
+            <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800">電子憑證夾</h2>
+            <p class="text-xs text-stone-500 mb-4">請出示此畫面或點擊截圖</p>
+
+            <template x-for="ticket in tickets">
+                <div class="bg-white rounded-xl overflow-hidden shadow-lg border border-stone-200 relative">
+                    <div class="bg-stone-800 p-4 text-white flex justify-between items-center">
+                        <div>
+                            <p class="text-xs opacity-80" x-text="ticket.provider"></p>
+                            <h3 class="font-bold text-lg" x-text="ticket.name"></h3>
+                        </div>
+                        <div class="text-right">
+                             <p class="text-xs bg-white/20 px-2 py-1 rounded" x-text="ticket.date"></p>
+                        </div>
+                    </div>
+                    
+                    <div class="p-5 relative">
+                        <div class="absolute top-0 left-0 w-full h-full pointer-events-none">
+                           <div class="h-full w-full" style="background-image: radial-gradient(circle at 0 0, transparent 10px, white 11px), radial-gradient(circle at 100% 0, transparent 10px, white 11px); background-position: top left, top right; background-size: 50% 100%; background-repeat: no-repeat;"></div>
+                        </div>
+
+                        <div class="flex flex-col items-center justify-center space-y-4 pt-2">
+                            <div class="w-48 h-48 bg-stone-100 border-2 border-stone-300 border-dashed rounded-lg flex items-center justify-center relative overflow-hidden group">
+                                <div class="text-center p-4">
+                                    <p class="text-2xl mb-2">🏁</p>
+                                    <p class="text-xs text-stone-400">QR Code</p>
+                                    <p class="text-[10px] text-stone-400 break-all" x-text="ticket.id"></p>
+                                </div>
+                                </div>
+
+                            <div class="w-full space-y-2">
+                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
+                                    <span class="text-stone-500">預約編號</span>
+                                    <span class="font-mono font-bold" x-text="ticket.id"></span>
+                                </div>
+                                <div class="flex justify-between text-sm border-b border-stone-100 pb-2">
+                                    <span class="text-stone-500">詳細資訊</span>
+                                    <span class="font-bold text-right" x-text="ticket.detail"></span>
+                                </div>
+                                <template x-if="ticket.seats">
+                                    <div class="flex justify-between text-sm border-b border-stone-100 pb-2 bg-yellow-50 p-2 rounded">
+                                        <span class="text-stone-500">座位</span>
+                                        <span class="font-bold text-right text-red-600" x-text="ticket.seats"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
         </div>
 
         <div x-show="activeTab === 'bookings'" class="px-4 py-6 space-y-6 animate-fade-in">
             <h2 class="text-xl font-bold text-stone-800 pl-2 border-l-4 border-stone-800">航班資訊</h2>
             <template x-for="flight in info.flights">
-                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-blue-50 text-blue-600 text-[10px] px-2 py-1 rounded-bl-lg font-bold" x-text="flight.seat ? '座位: ' + flight.seat : ''"></div>
                     <div class="flex justify-between items-center mb-3">
                         <span class="text-sm text-stone-500" x-text="flight.date"></span>
-                        <span class="text-sm font-bold bg-blue-50 text-blue-600 px-2 py-1 rounded" x-text="flight.code"></span>
+                        <span class="text-sm font-bold bg-stone-100 text-stone-600 px-2 py-1 rounded" x-text="flight.code"></span>
                     </div>
                     <div class="flex justify-between items-center text-center">
                         <div>
                             <div class="text-2xl font-bold" x-text="flight.dep_time"></div>
                             <div class="text-xs text-stone-500" x-text="flight.dep"></div>
                         </div>
-                        <div class="text-stone-300">✈️</div>
+                        <div class="text-stone-300 flex flex-col items-center">
+                            <span class="text-xs mb-1">✈️</span>
+                            <span class="h-[1px] w-12 bg-stone-300"></span>
+                        </div>
                         <div>
                             <div class="text-2xl font-bold" x-text="flight.arr_time"></div>
                             <div class="text-xs text-stone-500" x-text="flight.arr"></div>
@@ -131,8 +180,9 @@
                         <p class="text-lg font-mono font-bold text-stone-800 tracking-wider select-all" x-text="hotel.booking_id"></p>
                     </div>
                     <div class="mt-3 flex justify-between items-center">
-                        <span class="text-xs text-stone-400" x-text="hotel.notes"></span>
-                        <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(hotel.name)" target="_blank" class="text-xs text-blue-600 font-bold">查看地圖 ></a>
+                        <a :href="'http://googleusercontent.com/maps.google.com/?q=' + encodeURIComponent(hotel.name)" target="_blank" class="text-xs text-blue-600 font-bold flex items-center">
+                            📍 查看地圖
+                        </a>
                     </div>
                 </div>
             </template>
@@ -140,19 +190,19 @@
         
         <div x-show="activeTab === 'info'" class="px-4 py-6 space-y-4 animate-fade-in">
             <div class="bg-red-50 rounded-2xl p-6 border border-red-100">
-                <h3 class="text-lg font-bold text-red-800 mb-4">緊急聯絡電話</h3>
-                <ul class="space-y-3">
-                    <li class="flex justify-between border-b border-red-100 pb-2">
+                <h3 class="text-lg font-bold text-red-800 mb-4">緊急聯絡</h3>
+                <ul class="space-y-4">
+                    <li class="flex justify-between items-center border-b border-red-100 pb-2">
                         <span>日本報警</span>
-                        <a href="tel:110" class="font-bold">110</a>
+                        <a href="tel:110" class="bg-red-500 text-white px-3 py-1 rounded font-bold">110</a>
                     </li>
-                    <li class="flex justify-between border-b border-red-100 pb-2">
+                    <li class="flex justify-between items-center border-b border-red-100 pb-2">
                         <span>日本救護車</span>
-                        <a href="tel:119" class="font-bold">119</a>
+                        <a href="tel:119" class="bg-red-500 text-white px-3 py-1 rounded font-bold">119</a>
                     </li>
-                    <li class="flex justify-between border-b border-red-100 pb-2">
-                        <span>旅外國人急難救助</span>
-                        <a href="tel:+81-80-1009-7179" class="font-bold text-sm">+81-80-1009-7179</a>
+                    <li class="flex flex-col space-y-2 pt-2">
+                        <span class="text-sm font-bold text-red-800">旅外國人急難救助</span>
+                        <a href="tel:+81-80-1009-7179" class="text-red-600 text-xl font-mono">+81-80-1009-7179</a>
                     </li>
                 </ul>
             </div>
@@ -160,18 +210,22 @@
 
     </main>
 
-    <nav class="bg-white border-t border-stone-200 h-20 flex justify-around items-center pb-2 z-20">
+    <nav class="bg-white border-t border-stone-200 h-20 flex justify-around items-center pb-2 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
         <button @click="activeTab = 'itinerary'" class="flex flex-col items-center w-full pt-2" :class="activeTab === 'itinerary' ? 'nav-active' : 'nav-inactive'">
             <span class="text-2xl mb-1">📅</span>
-            <span class="text-[10px] font-medium">每日行程</span>
+            <span class="text-[10px] font-medium">行程</span>
+        </button>
+        <button @click="activeTab = 'tickets'" class="flex flex-col items-center w-full pt-2" :class="activeTab === 'tickets' ? 'nav-active' : 'nav-inactive'">
+            <span class="text-2xl mb-1">🎫</span>
+            <span class="text-[10px] font-medium">票券夾</span>
         </button>
         <button @click="activeTab = 'bookings'" class="flex flex-col items-center w-full pt-2" :class="activeTab === 'bookings' ? 'nav-active' : 'nav-inactive'">
-            <span class="text-2xl mb-1">🎫</span>
-            <span class="text-[10px] font-medium">預訂資訊</span>
+            <span class="text-2xl mb-1">🏨</span>
+            <span class="text-[10px] font-medium">預訂</span>
         </button>
         <button @click="activeTab = 'info'" class="flex flex-col items-center w-full pt-2" :class="activeTab === 'info' ? 'nav-active' : 'nav-inactive'">
-            <span class="text-2xl mb-1">ℹ️</span>
-            <span class="text-[10px] font-medium">緊急資訊</span>
+            <span class="text-2xl mb-1">🆘</span>
+            <span class="text-[10px] font-medium">緊急</span>
         </button>
     </nav>
 
@@ -181,180 +235,158 @@
                 activeTab: 'itinerary',
                 selectedDayIndex: 0,
                 currentDateDisplay: new Date().toLocaleDateString(),
-                weatherInfo: '東京 5°C', // 靜態模擬
                 
-                // === 根據您的 PDF 提取並結構化的數據 ===
+                // === 每日行程 (更新自 PDF) ===
                 schedule: [
                     {
                         date: "2026/01/08",
-                        weatherHint: "東京偏冷，建議洋蔥式穿搭",
                         items: [
-                            { time: "16:50", type: "transport", title: "NH854 飛往東京", desc: "台北松山(TSA) T1 -> 東京羽田(HND) T2", location: "Taipei Songshan Airport" },
-                            { time: "20:40", type: "transport", title: "抵達羽田機場", desc: "出關後購買京急線車票。從羽田T2 -> 押上站 (約48分 ¥650)", location: "Haneda Airport Terminal 2" },
-                            { time: "22:30", type: "food", title: "押上周邊晚餐", desc: "推薦：LIFE超市、鳥貴族居酒屋或隨意逛逛。<br><b>鳥貴族 曳舟店</b> (營業至深夜)", location: "Torikizoku Hikifune Store", tags: ["居酒屋", "串燒"] },
-                            { time: "Check-in", type: "hotel", title: "京成Richmond Hotel 東京押上", desc: "預約號碼：<b>T43DFFFBCA7B6</b><br>位於晴空塔旁，交通便利。", location: "Keisei Richmond Hotel Tokyo Oshiage" }
+                            { time: "16:50", type: "transport", title: "NH854 飛往東京", desc: "TSA (T1) -> HND (T2)。<br><b>座位: 14B</b>", location: "Taipei Songshan Airport" },
+                            { time: "20:40", type: "transport", title: "抵達羽田機場", desc: "出關後前往泉岳寺/押上。<br>購買京急線單程票。", location: "Haneda Airport Terminal 2" },
+                            { time: "22:30", type: "food", title: "押上晚餐", desc: "LIFE超市、鳥貴族 曳舟店(營業至深夜)。", location: "Torikizoku Hikifune" },
+                            { time: "Check-in", type: "hotel", title: "Richmond Hotel 押上", desc: "預約號: T43DFFFBCA7B6。<br>晴空塔旁。", location: "Keisei Richmond Hotel Tokyo Oshiage" }
                         ]
                     },
                     {
                         date: "2026/01/09",
-                        weatherHint: "適合市區逛街",
                         items: [
-                            { time: "08:00", type: "food", title: "Fuglen Asakusa", desc: "來自挪威的極品咖啡，早起喝一杯開啟一天。", location: "Fuglen Asakusa", tags: ["必喝咖啡"] },
-                            { time: "10:30", type: "food", title: "敘敘苑燒肉", desc: "午餐時段CP值最高的高級燒肉。", location: "Jojoen" },
-                            { time: "12:30", type: "sight", title: "東京車站周邊", desc: "八重洲地下街、KITTE丸之內 MUJI to GO。<br>可去 Big Camera 有樂町店。", location: "Tokyo Station" },
-                            { time: "15:00", type: "food", title: "HARBS", desc: "推薦：水果千層蛋糕。有樂町店或丸大樓店。", location: "HARBS LUMINE Yurakucho", tags: ["必吃甜點"] },
-                            { time: "18:00", type: "sight", title: "Burlesque Tokyo (Show)", desc: "<b>預約ID: 287850</b><br>18:30開演。記得15分鐘前入場。<br>費用：¥12,000 (現金)", location: "Rokusan Angel (Burlesque Tokyo)", tags: ["重要預約"] },
-                            { time: "20:00", type: "food", title: "六本木晚餐", desc: "AFURI拉麵 或 入鹿Tokyo拉麵", location: "Iruca Tokyo Roppongi" }
+                            { time: "08:00", type: "food", title: "Fuglen Asakusa", desc: "極品咖啡，8點開門。", location: "Fuglen Asakusa" },
+                            { time: "10:30", type: "food", title: "敘敘苑燒肉", desc: "午餐時段CP值高。", location: "Jojoen" },
+                            { time: "12:30", type: "sight", title: "東京車站 / 丸之內", desc: "MUJI to GO, Big Camera 有樂町。", location: "Tokyo Station" },
+                            { time: "15:00", type: "food", title: "HARBS", desc: "有樂町/丸大樓店，吃水果千層。", location: "HARBS LUMINE Yurakucho" },
+                            { time: "18:00", type: "sight", title: "Burlesque Tokyo", desc: "<b>預約ID: 287850</b><br>18:30開演，請提早入場。<br>費用 ¥12,000 (現金)。", location: "Rokusan Angel (Burlesque Tokyo)" },
+                            { time: "20:00", type: "food", title: "六本木晚餐", desc: "AFURI 或 入鹿Tokyo 拉麵。", location: "Iruca Tokyo Roppongi" }
                         ]
                     },
                     {
                         date: "2026/01/10",
-                        weatherHint: "前往河口湖，注意山區氣溫",
                         items: [
-                            { time: "07:07", type: "transport", title: "JR富士迴遊線", desc: "錦糸町 -> 河口湖。1號車 8D/9D席。<br>欣賞富士山美景。", location: "Kinshicho Station" },
-                            { time: "12:00", type: "sight", title: "河口湖", desc: "車站周邊午餐，購買山上宵夜/早餐。", location: "Kawaguchiko Station" },
-                            { time: "Check-in", type: "hotel", title: "夢見河口湖 Cottage Tozawa", desc: "<b>預約號碼: IY1475310809</b><br>可眺望富士山的小木屋。", location: "Cottage Tozawa Center" }
+                            { time: "07:07", type: "transport", title: "JR富士迴遊線", desc: "錦糸町 -> 河口湖。<br><b>1號車 8D / 9D</b>。", location: "Kinshicho Station" },
+                            { time: "10:00", type: "transport", title: "河口湖租車", desc: "開始自駕行程 (至隔天10:00)。", location: "Kawaguchiko Station" },
+                            { time: "Night", type: "hotel", title: "Cottage Tozawa", desc: "預約號: IY1475310809<br>夢見河口湖小木屋。", location: "Cottage Tozawa Center" }
                         ]
                     },
                     {
                         date: "2026/01/11",
-                        weatherHint: "澀谷人潮眾多",
                         items: [
-                            { time: "10:20", type: "transport", title: "高速巴士往澀谷", desc: "河口湖站 -> 澀谷 (約2小時)。<br>座位：06A/06B", location: "Kawaguchiko Station" },
-                            { time: "13:00", type: "food", title: "Japanese Steak Bowl", desc: "澀谷道玄坂必吃牛排丼。", location: "Japanese Steak Bowl & Beef Curry" },
-                            { time: "15:00", type: "sight", title: "澀谷逛街", desc: "Parco, Hikarie ShinQs (吃Harbs?), Shibuya Sky (若有預約)。", location: "Shibuya Scramble Crossing" },
-                            { time: "Dinner", type: "food", title: "Kirin 惠比壽", desc: "烤雞肉串、居酒屋。", location: "Kirin Ebisu" }
+                            { time: "10:20", type: "transport", title: "高速巴士往澀谷", desc: "河口湖 -> 澀谷。<br><b>1號車 座位 06A, 06B</b>。<br>請查看票券夾。", location: "Kawaguchiko Station" },
+                            { time: "13:00", type: "food", title: "Japanese Steak Bowl", desc: "澀谷必吃牛排丼。", location: "Japanese Steak Bowl & Beef Curry" },
+                            { time: "15:00", type: "sight", title: "澀谷逛街", desc: "Hikarie, Shibuya Sky (需預約)。", location: "Shibuya Scramble Crossing" },
+                            { time: "Dinner", type: "food", title: "Kirin 惠比壽", desc: "烤雞肉串居酒屋。", location: "Kirin Ebisu" }
                         ]
                     },
                     {
                         date: "2026/01/12",
-                        weatherHint: "秋葉原電器街",
                         items: [
-                            { time: "Morning", type: "sight", title: "秋葉原 & 搶手機", desc: "友都八喜 (Yodobashi) 搶購電子產品副本。", location: "Akihabara Station" },
-                            { time: "Lunch", type: "food", title: "饗 くろ喜 (Motenashi Kuroki)", desc: "<b>注意：</b>可能需要一早去領整理券。米其林推薦拉麵。", location: "Motenashi Kuroki", tags: ["排隊名店"] },
-                            { time: "17:00", type: "food", title: "丸五 豬排飯", desc: "秋葉原必吃炸豬排，建議開店前排隊。", location: "Tonkatsu Marugo" }
+                            { time: "Day", type: "sight", title: "秋葉原", desc: "友都八喜搶手機副本。", location: "Yodobashi Akiba" },
+                            { time: "Lunch", type: "food", title: "饗 くろ喜", desc: "米其林拉麵 (可能需整理券)。", location: "Motenashi Kuroki" },
+                            { time: "17:00", type: "food", title: "丸五 豬排", desc: "秋葉原名店。", location: "Tonkatsu Marugo" }
                         ]
                     },
                     {
                         date: "2026/01/13",
-                        weatherHint: "移動日：前往東北藏王雪場",
                         items: [
-                            { time: "10:00", type: "transport", title: "NH019 羽田 -> 伊丹 -> 仙台", desc: "轉機大阪伊丹，13:50 抵達仙台。", location: "Haneda Airport" },
-                            { time: "14:00", type: "food", title: "仙台機場牛舌", desc: "抵達東北的第一餐！", location: "Sendai Airport" },
-                            { time: "15:40", type: "transport", title: "巴士前往藏王溫泉", desc: "抵達後搭計程車(約¥600)至飯店。", location: "Zao Onsen" },
-                            { time: "Night", type: "sight", title: "夜滑 & 租雪具", desc: "去 'Best Rental' 租雪具 (記得問折扣)。上之台夜滑。", location: "Zao Onsen Ski Resort" },
-                            { time: "Check-in", type: "hotel", title: "Der Barte", desc: "住宿三天。密碼：<b>1iPkxag3FErZECYu</b>", location: "Petit Resort Hotel Der Barte" }
-                        ]
-                    },
-                    {
-                        date: "2026/01/14",
-                        weatherHint: "全日滑雪，注意保暖",
-                        items: [
-                            { time: "All Day", type: "sight", title: "藏王滑雪", desc: "尋找樹冰（Snow Monsters）！", location: "Zao Onsen Ski Resort" },
-                            { time: "Dinner", type: "food", title: "藏王溫泉 ろばた", desc: "成吉思汗烤肉或當地料理。注意週四可能休息。", location: "Robata Zao" }
-                        ]
-                    },
-                    {
-                        date: "2026/01/15",
-                        weatherHint: "全日滑雪",
-                        items: [
-                            { time: "All Day", type: "sight", title: "藏王滑雪 Day 2", desc: "享受粉雪。", location: "Zao Onsen Ski Resort" }
+                            { time: "10:00", type: "transport", title: "NH019 羽田->伊丹", desc: "<b>座位: 30B</b>。轉機大阪。", location: "Haneda Airport" },
+                            { time: "12:30", type: "transport", title: "NH735 伊丹->仙台", desc: "<b>座位: 6D</b>。13:50 抵達仙台。", location: "Itami Airport" },
+                            { time: "15:40", type: "transport", title: "巴士往藏王", desc: "仙台機場 -> 藏王溫泉。抵達後搭計程車。", location: "Sendai Airport" },
+                            { time: "Night", type: "sight", title: "夜滑 & 租雪具", desc: "Best Rental 租具。上之台夜滑。", location: "Zao Onsen Ski Resort" },
+                            { time: "Check-in", type: "hotel", title: "Der Barte", desc: "密碼: <b>1iPkxag3FErZECYu</b>", location: "Petit Resort Hotel Der Barte" }
                         ]
                     },
                     {
                         date: "2026/01/16",
-                        weatherHint: "移動回仙台市區",
                         items: [
-                            { time: "Morning", type: "sight", title: "早上滑雪", desc: "把握最後滑雪時光。", location: "Zao Onsen Ski Resort" },
-                            { time: "PM", type: "transport", title: "前往仙台市區", desc: "巴士返回仙台站。", location: "Sendai Station" },
-                            { time: "Dinner", type: "food", title: "仙台牛舌", desc: "善治郎、利久或司。", location: "Gyutan Tsukasa" },
-                            { time: "Check-in", type: "hotel", title: "相鐵 FRESA INN 仙台", desc: "<b>PIN: 9249</b> (請保密)。", location: "Sotetsu Fresa Inn Sendai" }
+                            { time: "PM", type: "transport", title: "返回仙台市區", desc: "巴士回仙台站。", location: "Sendai Station" },
+                            { time: "Dinner", type: "food", title: "仙台牛舌", desc: "善治郎/利久/司。", location: "Gyutan Tsukasa" },
+                            { time: "Check-in", type: "hotel", title: "Fresa Inn 仙台", desc: "<b>PIN: 9249</b>。", location: "Sotetsu Fresa Inn Sendai" }
                         ]
                     },
                     {
                         date: "2026/01/17",
-                        weatherHint: "移動日：飛往北海道",
                         items: [
-                            { time: "Morning", type: "food", title: "仙台朝市", desc: "體驗在地市場美食。", location: "Sendai Asaichi" },
-                            { time: "Lunch", type: "food", title: "牛舌 一隆本店", desc: "老店推薦。", location: "Tanyaki Ichiryu" },
-                            { time: "17:20", type: "transport", title: "NH1229 仙台 -> 札幌", desc: "18:35 抵達新千歲機場(CTS)。", location: "Sendai Airport" },
-                            { time: "19:00", type: "sight", title: "新千歲機場", desc: "拉麵道場(一幻)、哆啦A夢空中樂園。", location: "New Chitose Airport" },
-                            { time: "Check-in", type: "hotel", title: "相鐵 FRESA INN 札幌薄野", desc: "<b>訂單編號: 1616326103</b>", location: "Sotetsu Fresa Inn Sapporo-Susukino" }
+                            { time: "Morning", type: "food", title: "仙台朝市", desc: "一隆本店牛舌。", location: "Sendai Asaichi" },
+                            { time: "17:20", type: "transport", title: "NH1229 仙台->札幌", desc: "<b>座位: 15K</b>。18:35 抵達新千歲。", location: "Sendai Airport" },
+                            { time: "Check-in", type: "hotel", title: "Fresa Inn 札幌薄野", desc: "訂單號: 1616326103 (PIN: 9249)。", location: "Sotetsu Fresa Inn Sapporo-Susukino" }
                         ]
                     },
                     {
                         date: "2026/01/18",
-                        weatherHint: "札幌市區與夜景",
                         items: [
-                            { time: "Morning", type: "sight", title: "狸小路商店街", desc: "購物、藥妝。", location: "Tanukikoji Shopping Street" },
-                            { time: "11:00", type: "food", title: "Soup Curry Suage+", desc: "札幌必吃湯咖哩，建議開店前去。", location: "Suage+ Soup Curry" },
-                            { time: "PM", type: "sight", title: "伏見稻荷神社 & 藻岩山", desc: "搭計程車前往神社，接著去藻岩山滑雪或看夜景。", location: "Sapporo Fushimi Inari Shrine" },
-                            { time: "Dinner", type: "food", title: "根室花丸 (南25條店)", desc: "迴轉壽司名店，這間分店通常人比車站店少。", location: "Nemuro Hanamaru Minami 25" },
-                            { time: "Check-in", type: "hotel", title: "京王廣場飯店 札幌", desc: "<b>訂單編號: JKV948949</b>", location: "Keio Plaza Hotel Sapporo" }
+                            { time: "11:00", type: "food", title: "Suage+ 湯咖哩", desc: "排隊名店。", location: "Suage+ Soup Curry" },
+                            { time: "PM", type: "sight", title: "藻岩山 / 伏見稻荷", desc: "看夜景或滑雪。", location: "Mt. Moiwa" },
+                            { time: "Dinner", type: "food", title: "根室花丸", desc: "南25條店 (迴轉壽司)。", location: "Nemuro Hanamaru Minami 25" },
+                            { time: "Check-in", type: "hotel", title: "京王廣場 札幌", desc: "訂單: JKV948949。", location: "Keio Plaza Hotel Sapporo" }
                         ]
                     },
                     {
                         date: "2026/01/19",
-                        weatherHint: "手稻滑雪場",
                         items: [
-                            { time: "08:35", type: "transport", title: "巴士往手稻滑雪場", desc: "前往奧林匹亞區 (Olympia)。", location: "Sapporo Teine" },
-                            { time: "16:00", type: "transport", title: "返回札幌", desc: "搭乘巴士回市區。", location: "Sapporo Station" },
-                            { time: "Dinner", type: "food", title: "成吉思汗 淺鞍", desc: "日式燒肉，成吉思汗羊肉。", location: "Niku no Asakura" }
-                        ]
-                    },
-                    {
-                        date: "2026/01/20",
-                        weatherHint: "小樽方向與夜滑",
-                        items: [
-                            { time: "Morning", type: "sight", title: "大丸百貨 & 札幌站", desc: "購物。", location: "Daimaru Sapporo" },
-                            { time: "Lunch", type: "food", title: "拉麵 Yoshiyama", desc: "札幌拉麵共和國或周邊。", location: "Yoshiyama Shoten" },
-                            { time: "PM", type: "transport", title: "前往 Onze 滑雪場", desc: "JR札幌 -> 錢函站 -> 免費接駁車。這是一個可以看到海的滑雪場！", location: "Snow Cruise Onze" },
-                            { time: "Night", type: "sight", title: "Onze 夜滑 & 晚餐", desc: "在雪場解決晚餐。", location: "Snow Cruise Onze" }
+                            { time: "08:35", type: "transport", title: "手稻滑雪場", desc: "巴士前往奧林匹亞區。", location: "Sapporo Teine" },
+                            { time: "19:30", type: "food", title: "成吉思汗 淺鞍", desc: "<b>已預約</b>。日式燒肉。", location: "Niku no Asakura" }
                         ]
                     },
                     {
                         date: "2026/01/21",
-                        weatherHint: "手稻滑雪與燒肉",
                         items: [
-                            { time: "08:35", type: "transport", title: "巴士往手稻滑雪場", desc: "前往高原區 (Highland)。", location: "Sapporo Teine" },
-                            { time: "Dinner", type: "food", title: "成吉思汗 YUHI", desc: "<b>需用 Hot Pepper 訂位</b>。極致鹽味熟成羊肉。", location: "Yuuhi Ultimate Salt-Aged Jingisukan" }
-                        ]
-                    },
-                    {
-                        date: "2026/01/22",
-                        weatherHint: "前往千歲",
-                        items: [
-                            { time: "Day", type: "sight", title: "小樽運河 (Optional)", desc: "看體力決定是否去小樽散策、吃甜點(LeTAO)。", location: "Otaru Canal" },
-                            { time: "Night", type: "hotel", title: "JR Inn 千歲", desc: "<b>訂單編號: ZPB021532</b><br>靠近機場，方便明天早班機。", location: "JR Inn Chitose" }
+                            { time: "Day", type: "sight", title: "手稻滑雪", desc: "高原區 (Highland)。", location: "Sapporo Teine" },
+                            { time: "19:30", type: "food", title: "成吉思汗 YUHI", desc: "南5条店。需 Hot Pepper 訂位。", location: "Yuuhi Ultimate Salt-Aged Jingisukan" }
                         ]
                     },
                     {
                         date: "2026/01/23",
-                        weatherHint: "回程",
                         items: [
-                            { time: "09:30", type: "transport", title: "NH054 新千歲 -> 羽田", desc: "11:10 抵達羽田。", location: "New Chitose Airport" },
-                            { time: "12:40", type: "transport", title: "NH853 羽田 -> 松山", desc: "15:50 抵達台北松山。旅程結束！", location: "Haneda Airport" }
+                            { time: "09:30", type: "transport", title: "NH054 千歲->羽田", desc: "<b>座位: 41K</b>。", location: "New Chitose Airport" },
+                            { time: "12:40", type: "transport", title: "NH853 羽田->松山", desc: "<b>座位: 29F</b>。回家囉！", location: "Haneda Airport" }
                         ]
                     }
                 ],
                 
-                // === 資訊頁數據 ===
+                // === 票券夾數據 (New!) ===
+                tickets: [
+                    {
+                        name: "東京地鐵 24小時券",
+                        provider: "KKDAY / Tokyo Metro",
+                        id: "KKDAY-20251222-895T",
+                        date: "Exp: 2026-12-21",
+                        detail: "大人 x 2",
+                        image: "" // 使用者可填入 QR Code 圖片連結
+                    },
+                    {
+                        name: "東京地鐵 48小時券",
+                        provider: "KKDAY / Tokyo Metro",
+                        id: "KKDAY-20251222-VNDD",
+                        date: "Exp: 2026-12-21",
+                        detail: "大人 x 2",
+                        image: ""
+                    },
+                    {
+                        name: "高速巴士: 河口湖 -> 澀谷",
+                        provider: "HighwayBus.com",
+                        id: "2030便 / 1號車",
+                        date: "2026/01/11 10:20發",
+                        detail: "河口湖站 -> 澀谷站",
+                        seats: "06A, 06B"
+                    }
+                ],
+
+                // === 航班與飯店詳細資訊 ===
                 info: {
                     flights: [
-                        { date: "1/8", code: "NH854", dep: "TSA", dep_time: "16:50", arr: "HND", arr_time: "20:40" },
-                        { date: "1/13", code: "NH019", dep: "HND", dep_time: "10:00", arr: "SDJ", arr_time: "13:50" },
-                        { date: "1/17", code: "NH1229", dep: "SDJ", dep_time: "17:20", arr: "CTS", arr_time: "18:35" },
-                        { date: "1/23", code: "NH054", dep: "CTS", dep_time: "09:30", arr: "HND", arr_time: "11:10" },
-                        { date: "1/23", code: "NH853", dep: "HND", dep_time: "12:40", arr: "TSA", arr_time: "15:50" }
+                        { date: "1/8", code: "NH854", dep: "TSA", dep_time: "16:50", arr: "HND", arr_time: "20:40", seat: "14B" },
+                        { date: "1/13", code: "NH019", dep: "HND", dep_time: "10:00", arr: "ITM", arr_time: "11:10", seat: "30B" },
+                        { date: "1/13", code: "NH735", dep: "ITM", dep_time: "12:30", arr: "SDJ", arr_time: "13:50", seat: "6D" },
+                        { date: "1/17", code: "NH1229", dep: "SDJ", dep_time: "17:20", arr: "CTS", arr_time: "18:35", seat: "15K" },
+                        { date: "1/23", code: "NH054", dep: "CTS", dep_time: "09:30", arr: "HND", arr_time: "11:10", seat: "41K" },
+                        { date: "1/23", code: "NH853", dep: "HND", dep_time: "12:40", arr: "TSA", arr_time: "15:50", seat: "29F" }
                     ],
                     hotels: [
-                        { name: "京成Richmond 東京押上", date: "1/8 - 1/10", booking_id: "T43DFFFBCA7B6", notes: "近晴空塔" },
-                        { name: "河口湖 Cottage Tozawa", date: "1/10 - 1/11", booking_id: "IY1475310809", notes: "看富士山" },
-                        { name: "Der Barte (藏王)", date: "1/13 - 1/16", booking_id: "密碼 1iPkxag3FErZECYu", notes: "滑雪住宿" },
-                        { name: "Sotetsu Fresa Inn 仙台", date: "1/16 - 1/17", booking_id: "PIN: 9249", notes: "仙台站旁" },
-                        { name: "Sotetsu Fresa Inn 札幌", date: "1/17 - 1/18", booking_id: "1616326103", notes: "薄野鬧區" },
-                        { name: "京王廣場飯店 札幌", date: "1/18 - 1/22", booking_id: "JKV948949 / PZM280630", notes: "高級飯店" },
-                        { name: "JR Inn 千歲", date: "1/22 - 1/23", booking_id: "ZPB021532", notes: "近機場" }
+                        { name: "Richmond Hotel 東京押上", date: "1/8 - 1/10", booking_id: "T43DFFFBCA7B6" },
+                        { name: "Cottage Tozawa (河口湖)", date: "1/10 - 1/11", booking_id: "IY1475310809" },
+                        { name: "Der Barte (藏王)", date: "1/13 - 1/16", booking_id: "密碼: 1iPkxag3FErZECYu" },
+                        { name: "Fresa Inn 仙台", date: "1/16 - 1/17", booking_id: "PIN: 9249" },
+                        { name: "Fresa Inn 札幌薄野", date: "1/17 - 1/18", booking_id: "1616326103 (PIN: 9249)" },
+                        { name: "京王廣場飯店 札幌", date: "1/18 - 1/22", booking_id: "JKV948949" },
+                        { name: "JR Inn 千歲", date: "1/22 - 1/23", booking_id: "ZPB021532" }
                     ]
                 },
 
